@@ -6,13 +6,14 @@ require_relative "../../services/questions_service"
 class QuestionsServiceTest < Minitest::Test
   def setup
     @questions_repository = Minitest::Mock.new
-    @service = QuestionsService.new(@questions_repository)
+    @persistence_engine = Minitest::Mock.new
+    @service = QuestionsService.new(@questions_repository, @persistence_engine)
   end
 
   def test_create_question
     puts "######### TEST create_question #############"
 
-    @questions_repository.expect(:create, 10, ["test bla bla", 42, 1])
+    expect_question_insert("test bla bla", 1)
 
     result = @service.create_question("test bla bla", 42, 1)
 
@@ -20,7 +21,7 @@ class QuestionsServiceTest < Minitest::Test
     puts "Actual result:   #{result}"
 
     assert_equal 10, result
-    @questions_repository.verify
+    @persistence_engine.verify
 
     puts "Test IS GOOOODDDD"
   end
@@ -105,9 +106,7 @@ class QuestionsServiceTest < Minitest::Test
         :find_question_type_id_by_description, type_id, [description]
       )
 
-      @questions_repository.expect(
-        :create, 10, ["test bla bla", 42, type_id]
-      )
+      expect_question_insert("test bla bla", type_id)
 
       result = @service.create_question_from_value_kind(
         "test bla bla", 42, value_kind
@@ -121,6 +120,7 @@ class QuestionsServiceTest < Minitest::Test
     end
 
     @questions_repository.verify
+    @persistence_engine.verify
 
     puts "Test IS GOOOODDDD"
   end
@@ -132,14 +132,15 @@ class QuestionsServiceTest < Minitest::Test
       :find_question_type_id_by_description, 1, ["Single line text"]
     )
 
-    @questions_repository.expect(:create, 10, ["test bla bla", 42, 1])
+    expect_question_insert("What's Ruby?", 1)
 
     result = @service.create_question_from_value_kind(
-      "  test bla bla  ", 42, "single_line"
+      "  What's Ruby?  ", 42, "single_line"
     )
 
     assert_equal 10, result
     @questions_repository.verify
+    @persistence_engine.verify
 
     puts "Test IS GOOOODDDD"
   end
@@ -200,5 +201,18 @@ class QuestionsServiceTest < Minitest::Test
     )
     @questions_repository.verify
     puts "Test IS GOOOODDDD"
+  end
+
+  private
+
+  def expect_question_insert(text, type_id)
+    @persistence_engine.expect(:insert, 10) do |question|
+      assert_instance_of Question, question
+      assert_nil question.question_id
+      assert_equal text, question.question_text
+      assert_equal 42, question.questionnaire_id
+      assert_equal type_id, question.question_type_id
+      true
+    end
   end
 end

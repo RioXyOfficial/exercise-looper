@@ -4,7 +4,7 @@ class QuestionType
 
   TABLE_NAME = "question_types"
   PRIMARY_KEY = :question_type_id
-  COLUMNS = [:question_type_id, :description].freeze
+  COLUMNS = [:question_type_id, :description]
 
   attr_accessor :question_type_id, :description
 

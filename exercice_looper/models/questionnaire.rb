@@ -3,7 +3,9 @@
 class Questionnaire
   TABLE_NAME = "questionnaires"
   PRIMARY_KEY = :questionnaire_id
-  COLUMNS = [:questionnaire_id, :title, :status].freeze
+  COLUMNS = [:questionnaire_id, :title, :status]
+
+  HAS_MANY = { questions: { model: "Question", foreign_key: :questionnaire_id } }
 
   attr_accessor :questionnaire_id, :title, :status
 
