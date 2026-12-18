@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "../models/question"
+require_relative "../orm/persistence_engine"
+
 class QuestionsService
   QUESTION_TYPE_DESCRIPTIONS = {
     "single_line" => "Single line text",
@@ -7,12 +10,18 @@ class QuestionsService
     "multi_line" => "Multi-line text",
   }.freeze
 
-  def initialize(questions_repository)
+  def initialize(questions_repository, persistence_engine = PersistenceEngine)
     @questions_repository = questions_repository
+    @persistence_engine = persistence_engine
   end
 
   def create_question(question_text, questionnaire_id, question_type_id)
-    @questions_repository.create(question_text, questionnaire_id, question_type_id)
+    question = Question.new(
+      question_text: question_text,
+      questionnaire_id: questionnaire_id,
+      question_type_id: question_type_id
+    )
+    @persistence_engine.insert(question)
   end
 
 
@@ -58,7 +67,7 @@ class QuestionsService
       raise ArgumentError, "Question type is missing from the database"
     end
 
-    @questions_repository.create(question_text, questionnaire_id, question_type_id)
+    create_question(question_text, questionnaire_id, question_type_id)
   end
 
   def update_question(question_id,question_text, questionnaire_id, question_type_id)
