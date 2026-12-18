@@ -30,6 +30,23 @@ class QueryBuilder
     [sql, parameters]
   end
 
+  def self.update(table, attributes, primary_key, id)
+    raise ArgumentError, "Update requires at least one attribute" if attributes.empty?
+
+    assignments = attributes.keys.map do |column|
+      "#{validate_identifier(column)} = ?"
+    end
+
+    sql = "UPDATE #{validate_identifier(table)} SET #{assignments.join(', ')}"
+    sql += " WHERE #{validate_identifier(primary_key)} = ?"
+    [sql, attributes.values + [id]]
+  end
+
+  def self.delete(table, primary_key, id)
+    sql = "DELETE FROM #{validate_identifier(table)} WHERE #{validate_identifier(primary_key)} = ?"
+    [sql, [id]]
+  end
+
   def self.validate_identifier(identifier)
     unless identifier.to_s.match?(/\A[a-zA-Z_][a-zA-Z0-9_]*\z/)
       raise ArgumentError, "Invalid SQL identifier: #{identifier}"
