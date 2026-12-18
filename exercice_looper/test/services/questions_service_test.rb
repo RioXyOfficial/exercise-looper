@@ -10,6 +10,10 @@ class QuestionsServiceTest < Minitest::Test
     @service = QuestionsService.new(@questions_repository, @persistence_engine)
   end
 
+  def teardown
+    @persistence_engine.verify
+  end
+
   def test_create_question
     puts "######### TEST create_question #############"
 

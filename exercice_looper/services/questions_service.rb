@@ -10,7 +10,7 @@ class QuestionsService
     "multi_line" => "Multi-line text",
   }.freeze
 
-  def initialize(questions_repository, persistence_engine = PersistenceEngine.new)
+  def initialize(questions_repository, persistence_engine = PersistenceEngine)
     @questions_repository = questions_repository
     @persistence_engine = persistence_engine
   end
