@@ -3,6 +3,26 @@
 require_relative "query_builder"
 
 class PersistenceEngine
+  def self.insert(entity)
+    model = entity.class
+    primary_key = model::PRIMARY_KEY
+    unless entity.public_send(primary_key).nil?
+      raise ArgumentError, "Cannot insert an entity that already has a primary key"
+    end
+
+    attributes = {}
+    model::COLUMNS.each do |column|
+      next if column == primary_key
+
+      attributes[column] = entity.public_send(column)
+    end
+
+    sql, parameters = QueryBuilder.insert(model::TABLE_NAME, attributes)
+    id = database.execute_write(sql, parameters).fetch(:last_id)
+    entity.public_send("#{primary_key}=", id)
+    id
+  end
+
   def self.all(model, order_by: nil)
     where(model, order_by: order_by)
   end
