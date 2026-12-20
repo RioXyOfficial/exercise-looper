@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "base_controller"
-require_relative "../repository/question_repository"
 require_relative "../services/questionnaires_service"
 require_relative "../services/questions_service"
 
@@ -9,7 +8,7 @@ class QuestionnairesController < BaseController
   def initialize(request)
     @request = request
     @questionnaires_service = QuestionnairesService.new
-    @questions_service = QuestionsService.new(QuestionRepository.new)
+    @questions_service = QuestionsService.new
   end
 
   def not_found

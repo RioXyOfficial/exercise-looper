@@ -3,7 +3,6 @@
 require_relative "base_controller"
 require_relative "../db/database"
 require_relative "../repository/questionnaire_repository"
-require_relative "../repository/question_repository"
 require_relative "../services/questionnaires_service"
 require_relative "../services/questions_service"
 
@@ -11,7 +10,7 @@ class QuestionsController < BaseController
   def initialize(request)
     @request = request
     @questionnaires_service = QuestionnairesService.new(QuestionnaireRepository.new)
-    @questions_service = QuestionsService.new(QuestionRepository.new)
+    @questions_service = QuestionsService.new
   end
 
   def fields

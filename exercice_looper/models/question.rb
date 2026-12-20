@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
-class Question
+require_relative "base_model"
+
+class Question < BaseModel
 
   TABLE_NAME = "questions"
   PRIMARY_KEY = :question_id

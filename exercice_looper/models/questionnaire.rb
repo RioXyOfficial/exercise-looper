@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
-class Questionnaire
+require_relative "base_model"
+
+class Questionnaire < BaseModel
   TABLE_NAME = "questionnaires"
   PRIMARY_KEY = :questionnaire_id
   COLUMNS = [:questionnaire_id, :title, :status]
