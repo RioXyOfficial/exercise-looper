@@ -72,16 +72,17 @@ class QuestionsService
     create_question(question_text, questionnaire_id, question_type_id)
   end
 
-  def update_question(question_id,question_text, questionnaire_id, question_type_id)
-    @questions_repository.update(question_id,question_text, questionnaire_id, question_type_id)
+  def update_question(question_id, question_text, questionnaire_id, question_type_id)
+    question = question_in_questionnaire(question_id, questionnaire_id)
+    @persistence_engine.update(Question, question.question_id, {
+      question_text: question_text,
+      question_type_id: question_type_id
+    })
   end
 
   def delete_question(question_id, questionnaire_id)
-    question = @questions_repository.find_question_by_id(question_id)
-    if question.nil? || question["questionnaire_id"].to_s != questionnaire_id.to_s
-      raise ArgumentError, "Question not found"
-    end
-    @questions_repository.delete(question_id)
+    question = question_in_questionnaire(question_id, questionnaire_id)
+    @persistence_engine.delete(Question, question.question_id)
   end
 
   def find_all_questions_by_questionnaire_id(questionnaire_id)
@@ -90,5 +91,16 @@ class QuestionsService
 
   def find_question_by_id(question_id)
     @questions_repository.find_question_by_id(question_id)
+  end
+
+  private
+
+  def question_in_questionnaire(question_id, questionnaire_id)
+    question = @persistence_engine.find(Question, question_id)
+    if question.nil? || question.questionnaire_id.to_s != questionnaire_id.to_s
+      raise ArgumentError, "Question not found"
+    end
+
+    question
   end
 end

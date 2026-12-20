@@ -23,6 +23,16 @@ class PersistenceEngine
     id
   end
 
+  def self.update(model, id, attributes)
+    sql, parameters = QueryBuilder.update(model::TABLE_NAME, attributes, model::PRIMARY_KEY, id)
+    database.execute_write(sql, parameters).fetch(:affected_rows)
+  end
+
+  def self.delete(model, id)
+    sql, parameters = QueryBuilder.delete(model::TABLE_NAME, model::PRIMARY_KEY, id)
+    database.execute_write(sql, parameters).fetch(:affected_rows)
+  end
+
   def self.all(model, order_by: nil)
     where(model, order_by: order_by)
   end

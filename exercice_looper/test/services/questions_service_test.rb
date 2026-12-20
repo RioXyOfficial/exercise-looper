@@ -30,37 +30,47 @@ class QuestionsServiceTest < Minitest::Test
     puts "Test IS GOOOODDDD"
   end
 
-  def test_update_question
-    puts "######### TEST update_question #############"
+  def test_update_question_from_value_kind
+    question = Question.new(question_id: 10, question_text: "Old label", questionnaire_id: 42, question_type_id: 1)
+    @questions_repository.expect(:find_question_type_id_by_description, 2, ["Multi-line text"])
+    @persistence_engine.expect(:find, question, [Question, "10"])
+    attributes = { question_text: "New label", question_type_id: 2 }
+    @persistence_engine.expect(:update, 1, [Question, 10, attributes])
 
-    @questions_repository.expect(
-      :update, true, [10, "test bla bla", 42, 1]
-    )
+    result = @service.update_question_from_value_kind("10", "  New label  ", "42", "multi_line")
 
-    result = @service.update_question(10, "test bla bla", 42, 1)
-
-    puts "Expected result: true"
-    puts "Actual result:   #{result}"
-
-    assert_equal true, result
+    assert_equal 1, result
     @questions_repository.verify
-
-    puts "Test IS GOOOODDDD"
   end
 
   def test_delete_question
-    puts "######### TEST delete_question #############"
+    question = Question.new(question_id: 10, question_text: "Old label", questionnaire_id: 42, question_type_id: 1)
+    @persistence_engine.expect(:find, question, [Question, "10"])
+    @persistence_engine.expect(:delete, 1, [Question, 10])
 
-    question = { "question_id" => 10, "questionnaire_id" => 42 }
+    assert_equal 1, @service.delete_question("10", "42")
+  end
 
-    @questions_repository.expect(:find_question_by_id, question, ["10"])
-    @questions_repository.expect(:delete, true, ["10"])
+  def test_update_rejects_a_question_from_another_questionnaire
+    question = Question.new(question_id: 10, question_text: "Old label", questionnaire_id: 42, question_type_id: 1)
+    @persistence_engine.expect(:find, question, [Question, "10"])
 
-    result = @service.delete_question("10", "42")
+    error = assert_raises(ArgumentError) do
+      @service.update_question("10", "New label", "99", 2)
+    end
 
-    assert_equal true, result
-    @questions_repository.verify
-    puts "WAZAAAAAA test IS GOOOODDDD"
+    assert_equal "Question not found", error.message
+  end
+
+  def test_delete_rejects_a_question_from_another_questionnaire
+    question = Question.new(question_id: 10, question_text: "Old label", questionnaire_id: 42, question_type_id: 1)
+    @persistence_engine.expect(:find, question, [Question, "10"])
+
+    error = assert_raises(ArgumentError) do
+      @service.delete_question("10", "99")
+    end
+
+    assert_equal "Question not found", error.message
   end
 
   def test_find_all_questions_by_questionnaire_id
