@@ -6,50 +6,39 @@ require_relative "../../services/questionnaires_service"
 class QuestionnairesServiceTest < Minitest::Test
   def setup
     @questionnaire_repository = Minitest::Mock.new
+    @database = Minitest::Mock.new
     @service = QuestionnairesService.new(@questionnaire_repository)
+  end
+
+  def teardown
+    @database.verify
   end
 
   def test_create_questionnaire
     puts "######### TEST create_questionnaire #############"
 
-    @questionnaire_repository.expect(:create, 42, ["My questionnaire"])
+    @database.expect(:execute_write, { last_id: 42 }, [
+      "INSERT INTO questionnaires (title, status) VALUES (?, ?)",
+      ["My questionnaire", "editing"]
+    ])
 
-    result = @service.create_questionnaire("My questionnaire")
+    result = PersistenceEngine.stub(:database, @database) do
+      @service.create_questionnaire("My questionnaire")
+    end
 
     puts "Expected result: 42"
     puts "Actual result:   #{result}"
 
     assert_equal 42, result
-    @questionnaire_repository.verify
 
     puts "Test IS GOOOODDDD"
   end
 
   def test_update_questionnaire
-    puts "####### TEST create + update questionnaire #########"
-
-    questionnaire = {
-      "id" => 42,
-      "title" => "My questionnaire",
-      "status" => "editing"
-    }
-
-    @questionnaire_repository.expect(
-      :create, questionnaire, ["My questionnaire"]
-    )
-
-    created_questionnaire = @service.create_questionnaire("My questionnaire")
-
-    puts "Created:"
-    puts created_questionnaire
-
-    assert_equal "editing", created_questionnaire["status"]
+    puts "####### TEST update questionnaire #########"
 
     @questionnaire_repository.expect(:update, true, [42, "closed"])
-
-    result = @service.update_questionnaire(
-      created_questionnaire["id"], "closed"
-    )
+    result = @service.update_questionnaire(42, "closed")
 
     puts "Expected result: true"
     puts "Actual result:   #{result}"
@@ -85,21 +74,31 @@ class QuestionnairesServiceTest < Minitest::Test
     puts "######### TEST fetch_questionnaire_by_questionnaire_id #############"
 
     questionnaire = {
-      "id" => 42,
+      "questionnaire_id" => 42,
       "title" => "My questionnaire",
       "status" => "editing"
     }
 
-    @questionnaire_repository.expect(:find_by_id, questionnaire, [42])
-
-    result = @service.fetch_questionnaire_by_questionnaire_id(42)
+    @database.expect(:execute, [questionnaire], [
+      "SELECT * FROM questionnaires WHERE questionnaire_id = ?", ["42"]
+    ])
+    result = PersistenceEngine.stub(:database, @database) do
+      @service.fetch_questionnaire_by_questionnaire_id("42")
+    end
 
     puts "Expected result: #{questionnaire}"
     puts "Actual result:   #{result}"
 
     assert_equal questionnaire, result
-    @questionnaire_repository.verify
 
     puts "Test IS GOOOODDDD"
+  end
+
+  def test_fetch_questionnaire_by_questionnaire_id_returns_nil_when_missing
+    @database.expect(:execute, [], ["SELECT * FROM questionnaires WHERE questionnaire_id = ?", ["42"]])
+
+    PersistenceEngine.stub(:database, @database) do
+      assert_nil @service.fetch_questionnaire_by_questionnaire_id("42")
+    end
   end
 end

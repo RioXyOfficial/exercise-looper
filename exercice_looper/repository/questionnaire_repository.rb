@@ -7,15 +7,6 @@ class QuestionnaireRepository
     @db = db_connection
   end
 
-  def create(title)
-    statement = @db.prepare(
-      "INSERT INTO questionnaires (title) VALUES (?)"
-    )
-
-    statement.execute(title)
-    @db.last_id
-  end
-
   def find_all
     @db.query(
       "SELECT questionnaires.*,
@@ -26,11 +17,6 @@ class QuestionnaireRepository
       ) AS has_questions
       FROM questionnaires"
     ).to_a
-  end
-
-  def find_by_id(questionnaire_id)
-    statement = @db.prepare("SELECT * FROM questionnaires WHERE questionnaire_id = ?")
-    statement.execute(questionnaire_id).first
   end
 
   def update(questionnaire_id, status)

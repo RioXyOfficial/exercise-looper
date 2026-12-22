@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../repository/questionnaire_repository"
+require_relative "../models/questionnaire"
 
 class QuestionnairesService
   def initialize(questionnaire_repository = QuestionnaireRepository.new)
@@ -8,7 +9,7 @@ class QuestionnairesService
   end
 
   def create_questionnaire(title)
-    @questionnaire_repository.create(title)
+    Questionnaire.create(title: title).questionnaire_id
   end
 
   def update_questionnaire(questionnaire_id, status)
@@ -20,7 +21,12 @@ class QuestionnairesService
   end
 
   def fetch_questionnaire_by_questionnaire_id(questionnaire_id)
-    @questionnaire_repository.find_by_id(questionnaire_id)
+    questionnaire = Questionnaire.find(questionnaire_id)
+    return unless questionnaire
+
+    Questionnaire::COLUMNS.to_h do |column|
+      [column.to_s, questionnaire.public_send(column)]
+    end
   end
 
   def delete_questionnaire(questionnaire_id)
