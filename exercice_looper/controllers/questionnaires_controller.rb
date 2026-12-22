@@ -21,7 +21,6 @@ class QuestionnairesController < BaseController
 
   def index
     questionnaires = @questionnaires_service.fetch_all_questionnaires
-    questionnaires = questionnaires.map { |questionnaire| questionnaire.transform_keys(&:to_s) }
 
     view("exercises/index", data: { questionnaires: questionnaires })
   end

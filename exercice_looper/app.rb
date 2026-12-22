@@ -3,7 +3,7 @@ require "rack"
 require_relative "router/router"
 
 class App
-  def initialize(questionnaires_service, questions_service)
+  def initialize
     @router = Router.new
   end
 

@@ -1,5 +1,4 @@
 require_relative "base_controller"
-require_relative "../repository/questionnaire_repository"
 require_relative "../services/questionnaires_service"
 require_relative "../services/questions_service"
 require_relative "../services/answers_service"
@@ -7,7 +6,7 @@ require_relative "../services/answers_service"
 class AnswersController < BaseController
   def initialize(request)
     @request = request
-    @questionnaires_service = QuestionnairesService.new(QuestionnaireRepository.new)
+    @questionnaires_service = QuestionnairesService.new
     @questions_service = QuestionsService.new
     @answers_service = AnswersService.new
   end

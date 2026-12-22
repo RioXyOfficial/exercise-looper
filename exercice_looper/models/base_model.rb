@@ -17,6 +17,10 @@ class BaseModel
     PersistenceEngine.all(self, order_by: order_by)
   end
 
+  def self.distinct_values(column)
+    PersistenceEngine.distinct_values(self, column)
+  end
+
   def self.where(conditions = {}, **options)
     PersistenceEngine.where(self, conditions, **options)
   end
@@ -25,7 +29,7 @@ class BaseModel
     PersistenceEngine.update(self, id, attributes)
   end
 
-  def self.delete(id)
-    PersistenceEngine.delete(self, id)
+  def self.delete(id, where_in: {})
+    PersistenceEngine.delete(self, id, where_in: where_in)
   end
 end

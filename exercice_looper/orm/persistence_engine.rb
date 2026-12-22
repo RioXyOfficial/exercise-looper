@@ -33,13 +33,18 @@ class PersistenceEngine
     database.execute_write(sql, parameters).fetch(:affected_rows)
   end
 
-  def self.delete(model, id)
-    sql, parameters = QueryBuilder.delete(model::TABLE_NAME, model::PRIMARY_KEY, id)
+  def self.delete(model, id, where_in: {})
+    sql, parameters = QueryBuilder.delete(model::TABLE_NAME, model::PRIMARY_KEY, id, where_in: where_in)
     database.execute_write(sql, parameters).fetch(:affected_rows)
   end
 
   def self.all(model, order_by: nil)
     where(model, order_by: order_by)
+  end
+
+  def self.distinct_values(model, column)
+    sql, parameters = QueryBuilder.select_distinct(model::TABLE_NAME, column)
+    database.execute(sql, parameters).map { |row| row.fetch(column.to_s) }
   end
 
   def self.find(model, id)

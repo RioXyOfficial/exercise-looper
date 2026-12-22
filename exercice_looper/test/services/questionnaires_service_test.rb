@@ -5,9 +5,8 @@ require_relative "../../services/questionnaires_service"
 
 class QuestionnairesServiceTest < Minitest::Test
   def setup
-    @questionnaire_repository = Minitest::Mock.new
     @database = Minitest::Mock.new
-    @service = QuestionnairesService.new(@questionnaire_repository)
+    @service = QuestionnairesService.new
   end
 
   def teardown
@@ -35,39 +34,38 @@ class QuestionnairesServiceTest < Minitest::Test
   end
 
   def test_update_questionnaire
-    puts "####### TEST update questionnaire #########"
+    @database.expect(:execute_write, { affected_rows: 1 }, [
+      "UPDATE questionnaires SET status = ? WHERE questionnaire_id = ?", ["closed", 42]
+    ])
 
-    @questionnaire_repository.expect(:update, true, [42, "closed"])
-    result = @service.update_questionnaire(42, "closed")
-
-    puts "Expected result: true"
-    puts "Actual result:   #{result}"
-
-    assert_equal true, result
-    @questionnaire_repository.verify
-
-    puts "Test IS GOOOODDDD"
+    PersistenceEngine.stub(:database, @database) do
+      assert_equal 1, @service.update_questionnaire(42, "closed")
+    end
   end
 
   def test_fetch_all_questionnaires
-    puts "######### TEST fetch_all_questionnaires #############"
-
     questionnaires = [
-      { "id" => 42, "title" => "My questionnaire", "status" => "editing" },
-      { "id" => 43, "title" => "Another questionnaire", "status" => "closed" }
+      { "questionnaire_id" => 42, "title" => "My questionnaire", "status" => "editing" },
+      { "questionnaire_id" => 43, "title" => "Another questionnaire", "status" => "closed" }
     ]
 
-    @questionnaire_repository.expect(:find_all, questionnaires, [])
+    @database.expect(:execute, questionnaires, ["SELECT * FROM questionnaires", []])
+    @database.expect(:execute, [{ "questionnaire_id" => 42 }], [
+      "SELECT DISTINCT questionnaire_id FROM questions", []
+    ])
 
-    result = @service.fetch_all_questionnaires
+    expected = [questionnaires[0].merge("has_questions" => 1), questionnaires[1].merge("has_questions" => 0)]
+    PersistenceEngine.stub(:database, @database) do
+      assert_equal expected, @service.fetch_all_questionnaires
+    end
+  end
 
-    puts "Expected result: #{questionnaires}"
-    puts "Actual result:   #{result}"
+  def test_fetch_all_questionnaires_when_empty
+    @database.expect(:execute, [], ["SELECT * FROM questionnaires", []])
 
-    assert_equal questionnaires, result
-    @questionnaire_repository.verify
-
-    puts "Test IS GOOOODDDD"
+    PersistenceEngine.stub(:database, @database) do
+      assert_empty @service.fetch_all_questionnaires
+    end
   end
 
   def test_fetch_questionnaire_by_questionnaire_id
@@ -99,6 +97,17 @@ class QuestionnairesServiceTest < Minitest::Test
 
     PersistenceEngine.stub(:database, @database) do
       assert_nil @service.fetch_questionnaire_by_questionnaire_id("42")
+    end
+  end
+
+  def test_delete_questionnaire_limits_the_delete_to_allowed_statuses
+    @database.expect(:execute_write, { affected_rows: 1 }, [
+      "DELETE FROM questionnaires WHERE questionnaire_id = ? AND status IN (?, ?)",
+      ["42", "editing", "closed"]
+    ])
+
+    PersistenceEngine.stub(:database, @database) do
+      assert_equal 1, @service.delete_questionnaire("42")
     end
   end
 end

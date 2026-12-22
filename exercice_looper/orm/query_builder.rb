@@ -29,6 +29,10 @@ class QueryBuilder
     [sql, parameters]
   end
 
+  def self.select_distinct(table, column)
+    ["SELECT DISTINCT #{validate_identifier(column)} FROM #{validate_identifier(table)}", []]
+  end
+
   def self.update(table, attributes, primary_key, id)
     raise ArgumentError, "Update requires at least one attribute" if attributes.empty?
 
@@ -41,9 +45,22 @@ class QueryBuilder
     [sql, attributes.values + [id]]
   end
 
-  def self.delete(table, primary_key, id)
+  def self.delete(table, primary_key, id, where_in: {})
     sql = "DELETE FROM #{validate_identifier(table)} WHERE #{validate_identifier(primary_key)} = ?"
-    [sql, [id]]
+    parameters = [id]
+
+    where_in.each do |column, values|
+      identifier = validate_identifier(column)
+      if values.empty?
+        sql += " AND 1 = 0"
+      else
+        placeholders = Array.new(values.size, "?").join(", ")
+        sql += " AND #{identifier} IN (#{placeholders})"
+        parameters.concat(values)
+      end
+    end
+
+    [sql, parameters]
   end
 
   def self.validate_identifier(identifier)
