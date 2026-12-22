@@ -1,77 +1,75 @@
+require_relative "../models/answer"
+require_relative "../models/question"
+require_relative "../models/questionnaire"
+require_relative "../db/database"
 
 class AnswersService
-  def initialize(answer_repository)
-    @answer_repository = answer_repository
-  end
 
   def create_submission(questions, answers)
     raise ArgumentError, "Questionnaire has no questions" if questions.empty?
     raise ArgumentError, "Invalid answers" unless answers.is_a?(Hash)
-    @answer_repository.create_submission(questions, answers)
+
+    Database.transaction do
+      submission_id = nil
+
+      questions.each do |question|
+        question_id = question["question_id"]
+        answer = Answer.create(submission_id: submission_id, question_id: question_id, answer_text: answers[question_id.to_s].to_s)
+
+        if submission_id.nil?
+          submission_id = answer.answer_id
+          Answer.update(answer.answer_id, { submission_id: submission_id })
+        end
+      end
+
+      submission_id
+    end
   end
 
   def find_answers(questionnaire_id, submission_id)
-    @answer_repository.find_answers(questionnaire_id, submission_id)
+    questions = Question.where(questionnaire_id: questionnaire_id)
+    question_ids = questions.map(&:question_id)
+    answers = Answer.where(submission_id: submission_id, order_by: :question_id)
+
+    answers.select { |answer| question_ids.include?(answer.question_id) }.map do |answer|
+      { "question_id" => answer.question_id, "answer_text" => answer.answer_text }
+    end
   end
 
   def find_answers_by_questionnaire_id(questionnaire_id)
-    answers_by_questionnaire_id = @answer_repository.find_answers_by_questionnaire(questionnaire_id)
+    questionnaire = Questionnaire.find(questionnaire_id)
+    return nil unless questionnaire
 
-    return nil if answers_by_questionnaire_id.empty?
-
-    questions = {}
+    questions = Question.where(questionnaire_id: questionnaire_id, order_by: :question_id)
     attempts = {}
 
-    answers_by_questionnaire_id.each do |row|
-      question_id = row["question_id"]
-      submission_id = row["submission_id"]
+    questions.each do |question|
+      Answer.where(question_id: question.question_id).each do |answer|
+        next if answer.submission_id.nil?
 
-      # Store questions by ID to prevent duplicate columns.
-      # Une question peut aparaitre plusieurs fois
-      # example:
-      # question_id	    question_text	      submission_id	    answer_text
-      #   1	              Your name?	          10	              Pedro
-      #   1	              Your name?	          11	              Luca
-      #
-      # DU coup pour eviter les doublouns on fait ça
-      #
-      if question_id
-        questions[question_id] = {
-          id: question_id,
-          text: row["question_text"]
-        }
-      end
+        attempt = attempts[answer.submission_id] ||= { id: answer.submission_id, created_at: nil, answers: {} }
 
-      # Pas de submission ID pas de essaie du cuop
-      next if submission_id.nil?
-
-      # On va donc regrouper les answers par submission_id
-      if attempts[submission_id].nil?
-        attempts[submission_id] = {
-          id: submission_id,
-          created_at: nil,
-          answers: {}
-        }
-      end
-
-      attempt = attempts[submission_id]
-
-      attempt[:answers][question_id] = row["answer_text"]
-
-      answer_date = row["created_at"]
-
-      if answer_date
-        if attempt[:created_at].nil? || answer_date < attempt[:created_at]
-          attempt[:created_at] = answer_date
-        end
+        attempt[:answers][question.question_id] = answer.answer_text
+        attempt[:created_at] = [attempt[:created_at], answer.created_at].compact.min
       end
     end
 
-    { title: answers_by_questionnaire_id.first["title"], questions: questions.values.sort_by { |question| question[:id] }, attempts: attempts.values }
+    question_list = questions.map {|q| { id: q.question_id, text: q.question_text }}
+    {title: questionnaire.title, questions: question_list, attempts: attempts.values.sort_by { |a| a[:id] }}
   end
 
   def update_submission(submission_id, questions, answers)
     raise ArgumentError, "Invalid answers" unless answers.is_a?(Hash)
-    @answer_repository.update_submission(submission_id, questions, answers)
+
+    Database.transaction do
+      questions.each do |question|
+        question_id = question["question_id"]
+        answer = Answer.where(submission_id: submission_id, question_id: question_id).first
+
+        next unless answer
+
+        Answer.update(answer.answer_id, {answer_text: answers[question_id.to_s].to_s})
+      end
+    end
   end
 end

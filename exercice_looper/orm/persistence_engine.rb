@@ -11,7 +11,12 @@ class PersistenceEngine
     end
 
     attributes = {}
-    model::COLUMNS.each do |column|
+    columns = if model.const_defined?(:INSERT_COLUMNS, false)
+            model::INSERT_COLUMNS
+          else
+            model::COLUMNS
+          end
+    columns.each do |column|
       next if column == primary_key
 
       attributes[column] = entity.public_send(column)
