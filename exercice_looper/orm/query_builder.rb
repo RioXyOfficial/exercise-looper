@@ -2,7 +2,6 @@
 
 class QueryBuilder
   def self.insert(table, attributes)
-    puts "[QueryBuilder] INSERT table=#{table.inspect} attributes=#{attributes}"
     columns = attributes.keys.join(", ")
     placeholders = Array.new(attributes.size, "?").join(", ")
 
