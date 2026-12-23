@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "../models/question"
+require_relative "../models/question_type"
+
 class QuestionsService
   QUESTION_TYPE_DESCRIPTIONS = {
     "single_line" => "Single line text",
@@ -7,12 +10,15 @@ class QuestionsService
     "multi_line" => "Multi-line text",
   }.freeze
 
-  def initialize(questions_repository)
-    @questions_repository = questions_repository
-  end
-
   def create_question(question_text, questionnaire_id, question_type_id)
-    @questions_repository.create(question_text, questionnaire_id, question_type_id)
+    question = Question.create(
+      question_text: question_text,
+      questionnaire_id: questionnaire_id,
+      question_type_id: question_type_id
+    )
+    question_id = question.question_id
+    puts "[ORM] Created question id=#{question_id}"
+    question_id
   end
 
 
@@ -29,7 +35,7 @@ class QuestionsService
       raise ArgumentError, "Unknown question type"
     end
 
-    question_type_id = @questions_repository.find_question_type_id_by_description(description)
+    question_type_id = QuestionType.where(description: description).first&.question_type_id
 
     if question_type_id.nil?
       raise ArgumentError, "Question type is NOT ON the DB"
@@ -52,32 +58,67 @@ class QuestionsService
       raise ArgumentError, "Unknown question type"
     end
 
-    question_type_id = @questions_repository.find_question_type_id_by_description(description)
+    question_type_id = QuestionType.where(description: description).first&.question_type_id
 
     if question_type_id.nil?
       raise ArgumentError, "Question type is missing from the database"
     end
 
-    @questions_repository.create(question_text, questionnaire_id, question_type_id)
+    create_question(question_text, questionnaire_id, question_type_id)
   end
 
-  def update_question(question_id,question_text, questionnaire_id, question_type_id)
-    @questions_repository.update(question_id,question_text, questionnaire_id, question_type_id)
+  def update_question(question_id, question_text, questionnaire_id, question_type_id)
+    question = question_in_questionnaire(question_id, questionnaire_id)
+    Question.update(question.question_id, {
+      question_text: question_text,
+      question_type_id: question_type_id
+    })
   end
 
   def delete_question(question_id, questionnaire_id)
-    question = @questions_repository.find_question_by_id(question_id)
-    if question.nil? || question["questionnaire_id"].to_s != questionnaire_id.to_s
-      raise ArgumentError, "Question not found"
-    end
-    @questions_repository.delete(question_id)
+    question = question_in_questionnaire(question_id, questionnaire_id)
+    Question.delete(question.question_id)
   end
 
   def find_all_questions_by_questionnaire_id(questionnaire_id)
-    @questions_repository.find_all_questions_by_questionnaire_id(questionnaire_id)
+    questions = Question.where(questionnaire_id: questionnaire_id, order_by: :question_id)
+    return [] if questions.empty?
+
+    question_types = QuestionType.all.to_h do |question_type|
+      [question_type.question_type_id, question_type]
+    end
+
+    questions.filter_map do |question|
+      question_type = question_types[question.question_type_id]
+      next unless question_type
+
+      {
+        "question_id" => question.question_id,
+        "question_text" => question.question_text,
+        "questionnaire_id" => question.questionnaire_id,
+        "question_type_id" => question.question_type_id,
+        "question_type_description" => question_type.description
+      }
+    end
   end
 
   def find_question_by_id(question_id)
-    @questions_repository.find_question_by_id(question_id)
+    question = Question.find(question_id)
+    return unless question
+
+    Question::COLUMNS.to_h do |column|
+      [column.to_s, question.public_send(column)]
+    end
+  end
+
+  private
+
+  def question_in_questionnaire(question_id, questionnaire_id)
+    question = Question.find(question_id)
+    if question.nil? || question.questionnaire_id.to_s != questionnaire_id.to_s
+      raise ArgumentError, "Question not found"
+    end
+
+    question
   end
 end
